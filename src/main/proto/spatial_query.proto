@@ -1,0 +1,31 @@
+syntax = "proto3";
+
+option java_multiple_files = true;
+option java_package = "com.weathergis.enterprise.grpc";
+option java_outer_classname = "SpatialQueryProto";
+
+package weathergis;
+
+// Spatial Query Service
+service SpatialQueryService {
+    rpc QueryByBounds(BoundsRequest) returns (SpatialResponse);
+    rpc QueryByPoint(PointRequest) returns (SpatialResponse);
+}
+
+message BoundsRequest {
+    double min_x = 1;
+    double min_y = 2;
+    double max_x = 3;
+    double max_y = 4;
+}
+
+message PointRequest {
+    double latitude = 1;
+    double longitude = 2;
+    double radius_km = 3;
+}
+
+message SpatialResponse {
+    repeated string station_ids = 1;
+    int32 count = 2;
+}

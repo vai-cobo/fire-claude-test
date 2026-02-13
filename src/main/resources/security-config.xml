@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:security="http://www.springframework.org/schema/security"
+       xsi:schemaLocation="
+           http://www.springframework.org/schema/beans
+           http://www.springframework.org/schema/beans/spring-beans-4.3.xsd
+           http://www.springframework.org/schema/security
+           http://www.springframework.org/schema/security/spring-security-4.2.xsd">
+
+    <!-- DEPRECATED: Old Spring Security 4.2.x XML configuration -->
+    <!-- CRITICAL VULNERABILITIES: CSRF disabled, permissive access rules -->
+
+    <security:http auto-config="true" use-expressions="true">
+        <!-- VULNERABLE: CSRF protection disabled -->
+        <security:csrf disabled="true"/>
+
+        <!-- VULNERABLE: All endpoints accessible without authentication -->
+        <security:intercept-url pattern="/api/**" access="permitAll"/>
+        <security:intercept-url pattern="/admin/**" access="permitAll"/>
+        <security:intercept-url pattern="/**" access="permitAll"/>
+
+        <!-- VULNERABLE: Security headers disabled -->
+        <security:headers>
+            <security:frame-options disabled="true"/>
+            <security:xss-protection disabled="true"/>
+            <security:content-type-options disabled="true"/>
+        </security:headers>
+
+        <!-- VULNERABLE: Session fixation protection disabled -->
+        <security:session-management session-fixation-protection="none"/>
+
+        <!-- VULNERABLE: Remember-me with hardcoded key -->
+        <security:remember-me key="myRememberMeKey123" token-validity-seconds="2592000"/>
+
+        <!-- Form login with default settings -->
+        <security:form-login
+                login-page="/login"
+                default-target-url="/home"
+                authentication-failure-url="/login?error=true"/>
+
+        <security:logout
+                logout-url="/logout"
+                logout-success-url="/login?logout=true"
+                invalidate-session="false"/>
+    </security:http>
+
+    <!-- Authentication Manager with hardcoded credentials -->
+    <security:authentication-manager>
+        <security:authentication-provider>
+            <security:user-service>
+                <!-- CRITICAL: Hardcoded credentials in XML! -->
+                <security:user name="admin" password="admin123" authorities="ROLE_ADMIN"/>
+                <security:user name="user" password="password" authorities="ROLE_USER"/>
+                <security:user name="operator" password="operator123" authorities="ROLE_OPERATOR"/>
+                <security:user name="superadmin" password="super123" authorities="ROLE_SUPERADMIN"/>
+            </security:user-service>
+        </security:authentication-provider>
+    </security:authentication-manager>
+
+    <!-- CORS Configuration - VULNERABLE: Allows all origins -->
+    <bean id="corsConfigurationSource" class="org.springframework.web.cors.UrlBasedCorsConfigurationSource">
+        <property name="corsConfigurations">
+            <map>
+                <entry key="/**">
+                    <bean class="org.springframework.web.cors.CorsConfiguration">
+                        <!-- VULNERABLE: Allows all origins -->
+                        <property name="allowedOrigins">
+                            <list>
+                                <value>*</value>
+                            </list>
+                        </property>
+                        <!-- VULNERABLE: Allows all methods -->
+                        <property name="allowedMethods">
+                            <list>
+                                <value>GET</value>
+                                <value>POST</value>
+                                <value>PUT</value>
+                                <value>DELETE</value>
+                                <value>OPTIONS</value>
+                                <value>PATCH</value>
+                            </list>
+                        </property>
+                        <!-- VULNERABLE: Allows all headers -->
+                        <property name="allowedHeaders">
+                            <list>
+                                <value>*</value>
+                            </list>
+                        </property>
+                        <!-- VULNERABLE: Allows credentials from any origin -->
+                        <property name="allowCredentials" value="true"/>
+                        <property name="maxAge" value="3600"/>
+                    </bean>
+                </entry>
+            </map>
+        </property>
+    </bean>
+
+    <!-- Password Encoder - VULNERABLE: Plaintext! -->
+    <bean id="passwordEncoder" class="org.springframework.security.crypto.password.NoOpPasswordEncoder"
+          factory-method="getInstance"/>
+
+</beans>

@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:context="http://www.springframework.org/schema/context"
+       xmlns:tx="http://www.springframework.org/schema/tx"
+       xsi:schemaLocation="
+           http://www.springframework.org/schema/beans
+           http://www.springframework.org/schema/beans/spring-beans-4.3.xsd
+           http://www.springframework.org/schema/context
+           http://www.springframework.org/schema/context/spring-context-4.3.xsd
+           http://www.springframework.org/schema/tx
+           http://www.springframework.org/schema/tx/spring-tx-4.3.xsd">
+
+    <!-- DEPRECATED: Old Spring XML configuration mixed with annotations -->
+    <!-- Modern applications should use Java-based configuration -->
+
+    <context:component-scan base-package="com.weathergis.enterprise"/>
+    <context:annotation-config/>
+
+    <!-- DataSource Configuration - HARDCODED CREDENTIALS! -->
+    <bean id="dataSource" class="com.zaxxer.hikari.HikariDataSource" destroy-method="close">
+        <property name="driverClassName" value="org.postgresql.Driver"/>
+        <property name="jdbcUrl" value="jdbc:postgresql://localhost:5432/weatherdb"/>
+        <property name="username" value="postgres"/>
+        <property name="password" value="admin123"/>
+        <property name="maximumPoolSize" value="10"/>
+        <property name="minimumIdle" value="5"/>
+    </bean>
+
+    <!-- Old DBCP DataSource (deprecated) -->
+    <bean id="legacyDataSource" class="org.apache.commons.dbcp.BasicDataSource" destroy-method="close">
+        <property name="driverClassName" value="org.postgresql.Driver"/>
+        <property name="url" value="jdbc:postgresql://localhost:5432/weatherdb"/>
+        <property name="username" value="postgres"/>
+        <property name="password" value="admin123"/>
+        <property name="maxActive" value="10"/>
+        <property name="maxIdle" value="5"/>
+        <property name="maxWait" value="10000"/>
+    </bean>
+
+    <!-- JdbcTemplate -->
+    <bean id="jdbcTemplate" class="org.springframework.jdbc.core.JdbcTemplate">
+        <property name="dataSource" ref="dataSource"/>
+    </bean>
+
+    <!-- EntityManagerFactory -->
+    <bean id="entityManagerFactory" class="org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean">
+        <property name="dataSource" ref="dataSource"/>
+        <property name="packagesToScan" value="com.weathergis.enterprise.model.entity"/>
+        <property name="jpaVendorAdapter">
+            <bean class="org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter">
+                <property name="showSql" value="true"/>
+                <property name="generateDdl" value="false"/>
+                <property name="database" value="POSTGRESQL"/>
+            </bean>
+        </property>
+    </bean>
+
+    <!-- Transaction Manager -->
+    <bean id="transactionManager" class="org.springframework.orm.jpa.JpaTransactionManager">
+        <property name="entityManagerFactory" ref="entityManagerFactory"/>
+    </bean>
+
+    <tx:annotation-driven transaction-manager="transactionManager"/>
+
+    <!-- Cache Manager (Ehcache 2.x) -->
+    <bean id="cacheManager" class="org.springframework.cache.ehcache.EhCacheCacheManager">
+        <property name="cacheManager" ref="ehcache"/>
+    </bean>
+
+    <bean id="ehcache" class="org.springframework.cache.ehcache.EhCacheManagerFactoryBean">
+        <property name="configLocation" value="classpath:ehcache.xml"/>
+        <property name="shared" value="true"/>
+    </bean>
+
+    <!-- CIRCULAR DEPENDENCY: Bean A depends on B, B depends on A -->
+    <bean id="serviceA" class="com.weathergis.enterprise.service.WeatherDataService">
+        <property name="weatherDataDAO" ref="weatherDataDAO"/>
+    </bean>
+
+    <!-- Configuration Properties - HARDCODED! -->
+    <bean id="appConfig" class="java.util.Properties">
+        <constructor-arg>
+            <props>
+                <prop key="api.key">weathergis-2016-api-key-12345</prop>
+                <prop key="db.password">admin123</prop>
+                <prop key="jwt.secret">mySecretKey123</prop>
+                <prop key="encryption.key">0123456789ABCDEF</prop>
+                <prop key="aws.access.key">AKIAIOSFODNN7EXAMPLE</prop>
+                <prop key="aws.secret.key">wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY</prop>
+            </props>
+        </constructor-arg>
+    </bean>
+
+    <!-- Thread Pool - Poor Configuration -->
+    <bean id="taskExecutor" class="org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor">
+        <property name="corePoolSize" value="5"/>
+        <property name="maxPoolSize" value="10"/>
+        <property name="queueCapacity" value="25"/>
+        <property name="threadNamePrefix" value="WeatherGIS-"/>
+        <!-- No rejection policy set! -->
+    </bean>
+
+    <!-- Scheduler - Using old Quartz 2.2.3 -->
+    <bean id="schedulerFactory" class="org.springframework.scheduling.quartz.SchedulerFactoryBean">
+        <property name="dataSource" ref="dataSource"/>
+        <!-- No proper configuration -->
+    </bean>
+
+</beans>

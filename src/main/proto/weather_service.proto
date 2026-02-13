@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+option java_multiple_files = true;
+option java_package = "com.weathergis.enterprise.grpc";
+option java_outer_classname = "WeatherServiceProto";
+
+package weathergis;
+
+// Weather Data Service
+service WeatherDataService {
+    rpc GetWeatherData(WeatherRequest) returns (WeatherResponse);
+    rpc StreamWeatherData(WeatherRequest) returns (stream WeatherResponse);
+}
+
+message WeatherRequest {
+    string station_id = 1;
+    int64 timestamp = 2;
+}
+
+message WeatherResponse {
+    string station_id = 1;
+    double temperature = 2;
+    double precipitation = 3;
+    double wind_speed = 4;
+    int32 wind_direction = 5;
+}

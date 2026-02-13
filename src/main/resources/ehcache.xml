@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ehcache xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="http://ehcache.org/ehcache.xsd"
+         updateCheck="false">
+
+    <!-- Ehcache 2.x Configuration (Old, deprecated) -->
+
+    <diskStore path="java.io.tmpdir"/>
+
+    <!-- Default cache configuration -->
+    <defaultCache
+            maxElementsInMemory="10000"
+            eternal="false"
+            timeToIdleSeconds="120"
+            timeToLiveSeconds="120"
+            overflowToDisk="true"
+            diskSpoolBufferSizeMB="30"
+            maxElementsOnDisk="10000000"
+            diskPersistent="false"
+            diskExpiryThreadIntervalSeconds="120"
+            memoryStoreEvictionPolicy="LRU"/>
+
+    <!-- Weather data cache - poor configuration, no eviction -->
+    <cache name="weatherCache"
+           maxElementsInMemory="100000"
+           eternal="true"
+           overflowToDisk="false"
+           memoryStoreEvictionPolicy="LFU"/>
+
+    <!-- Tile cache - unbounded -->
+    <cache name="tileCache"
+           maxElementsInMemory="50000"
+           eternal="true"
+           overflowToDisk="true"/>
+
+</ehcache>
